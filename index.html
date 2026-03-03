@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinki's Universe ✨</title>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --pink-dark: #FFD6E0; --pink-light: #FFF1F7; --blue-pastel: #CDE7FF;
+            --accent: #ff8fa3; --text: #4a4a4a;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif; background-color: var(--pink-light);
+            color: var(--text); margin: 0; display: flex; justify-content: center;
+            align-items: center; min-height: 100vh; transition: 0.8s; overflow-x: hidden;
+        }
+
+        .container {
+            width: 90%; max-width: 450px; background: white; padding: 40px 25px;
+            border-radius: 40px; box-shadow: 0 20px 40px rgba(255, 182, 193, 0.2);
+            text-align: center; position: relative; z-index: 10;
+        }
+
+        .section { display: none; animation: fadeIn 0.8s ease; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1, h2, h3 { font-family: 'Pacifico', cursive; color: var(--accent); margin-bottom: 15px; }
+        
+        button {
+            background: var(--accent); color: white; border: none; padding: 15px 30px;
+            border-radius: 30px; cursor: pointer; font-weight: 600; 
+            margin: 20px auto; display: block; transition: 0.3s;
+        }
+        button:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(255,143,163,0.3); }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+
+        input { padding: 12px; border-radius: 15px; border: 2px solid var(--pink-dark); width: 80%; text-align: center; margin-bottom: 10px; outline: none; }
+
+        /* Cake & Candle */
+        .cake { position: relative; width: 100px; margin: 50px auto; cursor: pointer; }
+        .candle { width: 10px; height: 40px; background: #ffce54; position: absolute; top: -40px; left: 45px; border-radius: 5px; }
+        .flame { width: 15px; height: 25px; background: orange; position: absolute; top: -20px; left: -2px; border-radius: 50%; animation: flicker 0.1s infinite; }
+        @keyframes flicker { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1) rotate(5deg); } }
+
+        /* Starry Night Effect */
+        .starry-bg { background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%); overflow: hidden; }
+        .stars {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: transparent url('https://s3-us-west-2.amazonaws.com/s.cdpn.io/123163/stars.png') repeat;
+            z-index: 1; opacity: 0.5; animation: starMove 100s linear infinite;
+        }
+        @keyframes starMove { from { background-position: 0 0; } to { background-position: 0 -10000px; } }
+
+        /* Memory Tunnel */
+        .scroll-area { max-height: 400px; overflow-y: auto; padding-right: 5px; }
+        .memory-card { background: var(--pink-light); border-radius: 20px; padding: 10px; margin-bottom: 20px; border: 1px solid var(--pink-dark); }
+        .memory-card img { width: 100%; border-radius: 15px; }
+
+        /* Game Elements */
+        .balloon-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .balloon { font-size: 45px; cursor: pointer; transition: 0.3s; }
+        .loader-wrap { width: 100%; background: #eee; border-radius: 10px; height: 12px; margin: 20px 0; overflow: hidden; }
+        .loader-fill { width: 0%; height: 100%; background: var(--accent); transition: 0.1s linear; }
+
+        /* Shake animation for wrong password */
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+        .sub-text { font-size: 0.85rem; color: #777; margin-top: -10px; display: block; }
+        .legacy-text { max-height: 300px; overflow-y: auto; text-align: justify; padding: 15px; font-size: 0.95rem; line-height: 1.7; }
+    </style>
+</head>
+<body>
+
+    <div id="star-layer" class=""></div>
+
+    <div class="container">
+        <div id="step-1" class="section active">
+            <h1>Hold on Pinki, it's not time yet😁🫶🏻</h1>
+            <p id="timer" style="font-weight: 600; font-size: 1.2rem; color: var(--accent);"></p>
+            <button id="gate-btn" disabled onclick="next(2)">Let's Go!</button>
+        </div>
+
+        <div id="step-2" class="section">
+            <h2>Identity Check</h2>
+            <input type="password" id="pass" placeholder="enter the pass to discover">
+            <p id="pass-err" style="color:red; font-size:0.8rem; height: 20px;"></p>
+            <button onclick="checkPass()">Unlock</button>
+        </div>
+
+        <div id="step-3" class="section">
+            <h2>Make a wish! 🎂</h2>
+            <div class="cake" onclick="blowCandle()">
+                <div class="candle"><div class="flame" id="flame"></div></div>
+                <div style="width:100px; height:60px; background:#f06292; border-radius:10px;"></div>
+            </div>
+            <p id="wish-msg">Tap the flame to blow it out</p>
+            <button id="wish-next" style="display:none" onclick="startLoading()">Continue</button>
+        </div>
+
+        <div id="step-4" class="section">
+            <h3 id="load-msg">Initializing...</h3>
+            <div class="loader-wrap"><div id="load-fill" class="loader-fill"></div></div>
+        </div>
+
+        <div id="step-5" class="section">
+            <div id="type-text" style="min-height:140px; font-weight:600; font-size: 1.1rem; line-height: 1.6;"></div>
+            <button id="type-btn" style="display:none" onclick="next(6)">Continue</button>
+        </div>
+
+        <div id="step-6" class="section">
+            <img src="mochi.png" style="width:150px;">
+            <div id="mochi-box" style="background:var(--blue-pastel); padding:20px; border-radius:25px; margin: 15px 0;">“Hi Pinki. I’m your birthday assistant.”</div>
+            <button id="mochi-btn" onclick="mochiTalk()">Prove it.</button>
+        </div>
+
+        <div id="step-7" class="section">
+            <h2>Memory Tunnel</h2>
+            <div class="scroll-area">
+                <div class="memory-card"><img src="memory1.jpg"><p>The day you laughed too hard.</p></div>
+                <div class="memory-card"><img src="memory2.jpg"><p>The moment you tried to act serious.</p></div>
+                <div class="memory-card"><img src="memory3.jpg"><p>have a look on your sad face😂</p></div>
+                <div class="memory-card"><img src="memory4.jpg"><p>That chaos we survived.</p></div>
+                <div class="memory-card"><img src="memory5.jpg"><p>And all the small in-between moments.</p></div>
+            </div>
+            <button onclick="next(8)">Walk Further</button>
+        </div>
+
+        <div id="step-8" class="section">
+            <div style="font-size:70px; cursor:pointer" onclick="revealVault()">🎁</div>
+            <p id="vault-txt" style="font-weight:bold; color:var(--accent); min-height: 40px;"></p>
+            <p id="vault-count">0/10 revealed</p>
+            <button id="vault-btn" style="display:none" onclick="next(9)">Unlocked!</button>
+        </div>
+
+        <div id="step-9" class="section">
+            <h3>Collect all the hearts ; in the form of Care from your brother</h3>
+            <p>Hearts Caught: <span id="h-count">0</span>/15</p>
+            <div id="game-zone" style="height:320px; border:2px dashed var(--pink-dark); position:relative; overflow:hidden; border-radius: 20px;"></div>
+        </div>
+
+        <div id="step-10" class="section">
+            <h2>Pop 6 Balloons!</h2>
+            <div class="balloon-grid">
+                <div class="balloon" onclick="popBal(this, 'You\'re pinki')">🎈</div>
+                <div class="balloon" onclick="popBal(this, 'capable of everything')">🎈</div>
+                <div class="balloon" onclick="popBal(this, 'You\'re the light')">🎈</div>
+                <div class="balloon" onclick="popBal(this, 'You\'re my chotu Behan')">🎈</div>
+                <div class="balloon" onclick="popBal(this, 'I\'m here for you')">🎈</div>
+                <div class="balloon" onclick="popBal(this, 'To resolve problems and to listen')">🎈</div>
+            </div>
+            <p id="bal-txt" style="margin-top:20px; font-weight:bold; color: var(--accent);"></p>
+            <button id="bal-next" style="display:none" onclick="next(11)">Continue</button>
+        </div>
+
+        <div id="step-11" class="section">
+            <button onclick="startMusic()">Press if you trust me.</button>
+            <h2 id="music-eye" style="display:none; margin-top:20px;">Close your eyes...</h2>
+            <p id="music-timer" style="display:none; font-weight: bold; font-size: 1.5rem;">15</p>
+            <audio id="bday-music"><source src="music.mp3" type="audio/mpeg"></audio>
+        </div>
+
+        <div id="step-11-5" class="section">
+            <h2>Let's have a little Quiz 🤧</h2>
+            <button onclick="next(12)">Continue</button>
+        </div>
+
+        <div id="step-12" class="section">
+            <h3 id="q-text">Who is more dramatic?</h3>
+            <button onclick="checkQuiz(false)">A) Me</button>
+            <button onclick="checkQuiz(true)">B) You</button>
+            <p id="q-feed" style="font-size:3rem; margin-top: 10px;"></p>
+        </div>
+
+        <div id="step-13" class="section">
+            <h2>Pick a mood</h2>
+            <span class="sub-text">pick one to change colours/mood</span>
+            <button onclick="document.body.style.background='#FFE5EC'">Chaos Mode</button>
+            <button onclick="document.body.style.background='#F3E5F5'">Soft Mode</button>
+            <button onclick="document.body.style.background='#E1F5FE'">Drama Mode</button>
+            <br><button style="background:#333" onclick="next(15)">Confirm</button>
+        </div>
+
+        <div id="step-15" class="section">
+            <h2>Find a hidden affection</h2>
+            <p>Search carefully on the screen...</p>
+            <div id="hid-h" style="opacity:0.5; transform: rotate(25deg); cursor:pointer; position:absolute; font-size: 20px;" onclick="foundHid()">❤️</div>
+        </div>
+
+        <div id="step-16" class="section">
+            <h2>What if I was not your brother?</h2>
+            <button onclick="nextWhatIf()">Generate What-If</button>
+            <p id="wi-txt" style="margin-top:20px; font-weight:bold; color: var(--accent);"></p>
+            <button id="wi-btn" style="display:none" onclick="next(17)">Continue</button>
+        </div>
+
+        <div id="step-17" class="section" onclick="nextAff()">
+            <h2>Affirmations Mirror</h2>
+            <h3 id="aff-txt">Tap screen to begin...</h3>
+            <p id="aff-sub">Say it aloud to yourself chotu!</p>
+            <p id="aff-count">(0/6)</p>
+        </div>
+
+        <div id="step-18" class="section">
+            <h2>Unlock your powers</h2>
+            <button onclick="activateHero()">Activate powers</button>
+            <img src="hero.png" id="hero-img" style="display:none; width:180px; margin:20px auto; border-radius: 20px;">
+            <p id="hero-tag" style="display:none; font-weight:600;">You're now a super women, lady</p>
+            <h2 id="hero-t" style="display:none">Powers Unlocked!</h2>
+            <button id="hero-btn" style="display:none" onclick="next(19)">Next Peek</button>
+        </div>
+
+        <div id="step-19" class="section">
+            <h2>Have a sneak peek on your future</h2>
+            <button onclick="predict()">Read Future</button>
+            <div id="pred-box" style="margin-top:20px; font-size:1.3rem; font-weight:bold; color:var(--accent)"></div>
+            <button id="pred-btn" style="display:none" onclick="next(20)">The Legacy</button>
+        </div>
+
+        <div id="step-20" class="section">
+            <h2>Happy Birthday, Pinki! 🌸</h2>
+            <div class="legacy-text">
+                Pinki, this was never just about a birthday. It was about reminding you that you are seen, valued, and deeply loved in ways you probably don’t even realize. You grow a little every year, even when you doubt yourself. You fight quietly, you care loudly, and you carry more strength than you admit. Having you as a sister is a journey of laughter, silly arguments, and endless memories. As you move forward into another year of life, remember that you are capable of anything you put your mind to. Your overthinking is just a sign of how deeply you care, but don't let it cloud your brilliance. You shine in your own unique way. I will always be here to support you, protect you, and yes, annoy you forever. Stay blessed, stay dramatic, and stay wonderful. Happy Birthday to the best 'chotu' sister!
+            </div>
+            <p style="font-size: 0.8rem; margin-top: 20px; border-top: 1px solid #eee; padding-top: 10px;">
+                So my little Behna🌸 This was a lil effort by me and I know this is much less than you deserve🥹 bcz I had time shortage just accept it🫠
+            </p>
+            <button onclick="location.reload()">Replay Journey</button>
+        </div>
+    </div>
+
+    <script>
+        function next(s) {
+            document.querySelectorAll('.section').forEach(el => el.style.display = 'none');
+            const target = document.getElementById('step-'+s);
+            if(target) target.style.display = 'block';
+            if(s===5) startType(); if(s===9) startHearts(); if(s===15) placeHid();
+        }
+
+        // 1. Timer logic for March 13
+        const targetDate = new Date("March 13, 2026 00:00:00").getTime();
+        const countdown = setInterval(() => {
+            const now = new Date().getTime();
+            const diff = targetDate - now;
+            const btn = document.getElementById('gate-btn');
+            if(diff <= 0) {
+                document.getElementById('timer').innerHTML = "Yeah!! Let's go pinki it's your birthday! 🎂🥳✨";
+                btn.disabled = false;
+                clearInterval(countdown);
+            } else {
+                const d = Math.floor(diff/(1000*60*60*24));
+                const h = Math.floor((diff%(1000*60*60*24))/(1000*60*60));
+                const m = Math.floor((diff%(1000*60*60))/(1000*60));
+                const s = Math.floor((diff%(1000*60))/1000);
+                document.getElementById('timer').innerText = `${d}d ${h}h ${m}m ${s}s`;
+                // REMOVE THE LINE BELOW TO DISABLE THE BUTTON UNTIL BIRTHDAY
+                btn.disabled = false; 
+            }
+        }, 1000);
+
+        // 2. Updated Password logic
+        function checkPass() {
+            if(document.getElementById('pass').value === 'chotupinki13/26') next(3);
+            else {
+                document.getElementById('pass-err').innerText = "Wrong password. Only the real Pinki can enter.";
+                document.querySelector('.container').style.animation = 'shake 0.3s';
+                setTimeout(()=>document.querySelector('.container').style.animation='', 300);
+            }
+        }
+
+        // 3. Candle blow logic
+        function blowCandle() {
+            document.getElementById('flame').style.display = 'none';
+            document.getElementById('wish-msg').innerText = "May your wish come true, Aameen";
+            document.getElementById('wish-msg').style.color = "var(--accent)";
+            document.getElementById('wish-next').style.display = 'block';
+        }
+
+        // 4. Loading Bar with sibling core messages
+        function startLoading() {
+            next(4);
+            let p = 0;
+            const msgs = [".collecting memories", ".charging the sibling core levels", ".preparing chaos", ".almost ready....."];
+            const fill = document.getElementById('load-fill');
+            const msg = document.getElementById('load-msg');
+            let i = setInterval(() => {
+                p += 0.5; fill.style.width = p + '%';
+                if(p < 25) msg.innerText = msgs[0];
+                else if(p < 50) msg.innerText = msgs[1];
+                else if(p < 75) msg.innerText = msgs[2];
+                else msg.innerText = msgs[3];
+                if(p >= 100) { clearInterval(i); next(5); }
+            }, 35);
+        }
+
+        // 5. Typewriter "Universe" text
+        function startType() {
+            const txt = ["Before today ends...", "There’s something I’ve been building for you.", "Not just a wish.", "A whole universe you deserve."];
+            let l=0, c=0; const target = document.getElementById('type-text');
+            function t() {
+                if(l < txt.length) {
+                    if(c < txt[l].length) { target.innerHTML += txt[l][c]; c++; setTimeout(t, 40); }
+                    else { target.innerHTML += "<br>"; l++; c=0; setTimeout(t, 800); }
+                } else { document.getElementById('type-btn').style.display = 'block'; }
+            } t();
+        }
+
+        // 6. Mochi Confetti
+        function mochiTalk() {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            document.getElementById('mochi-box').innerText = "Challenge accepted!";
+            setTimeout(() => next(7), 1500);
+        }
+
+        // 8. Vault (Overthinker first)
+        const comps = ["you're over thinker", "But fiercely loyal.", "You pretend to be strong.", "But you care too deeply.", "You light up rooms.", "You overthink everything.", "You protect the people you love.", "You feel intensely.", "You never give up.", "You are irreplaceable."];
+        let vIdx = 0;
+        function revealVault() {
+            if(vIdx < 10) {
+                document.getElementById('vault-txt').innerText = comps[vIdx];
+                vIdx++; document.getElementById('vault-count').innerText = vIdx+"/10 revealed";
+                if(vIdx === 10) document.getElementById('vault-btn').style.display = 'block';
+            }
+        }
+
+        // 9. Heart Catch
+        let hCount = 0;
+        function startHearts() {
+            const zone = document.getElementById('game-zone');
+            zone.innerHTML = "";
+            for(let i=0; i<15; i++) {
+                let h = document.createElement('div'); h.innerText = '❤️';
+                h.style.position = 'absolute'; h.style.cursor = 'pointer'; h.style.fontSize = '24px';
+                h.style.left = Math.random()*85+'%'; h.style.top = Math.random()*85+'%';
+                h.onclick = function() { this.remove(); hCount++; document.getElementById('h-count').innerText = hCount; if(hCount===15) next(10); };
+                zone.appendChild(h);
+            }
+        }
+
+        // 10. Balloon Pop (6 balloons)
+        let bCount = 0;
+        function popBal(el, msg) {
+            el.style.visibility = 'hidden'; bCount++;
+            document.getElementById('bal-txt').innerText = msg;
+            if(bCount === 6) document.getElementById('bal-next').style.display = 'block';
+        }
+
+        // 11. Music + Starry Transition
+        function startMusic() {
+            const audio = document.getElementById('bday-music');
+            audio.play();
+            document.getElementById('star-layer').className = 'stars';
+            document.body.className = 'starry-bg';
+            document.getElementById('music-eye').style.display = 'block';
+            const tEl = document.getElementById('music-timer');
+            tEl.style.display = 'block';
+            let timeLeft = 15;
+            let timer = setInterval(() => {
+                timeLeft--;
+                tEl.innerText = timeLeft;
+                if(timeLeft <= 0) {
+                    clearInterval(timer);
+                    next('11-5');
+                }
+            }, 1000);
+        }
+
+        // 12. Quiz Station
+        let qIdx = 0;
+        const quizData = [
+            {q: "Who is more dramatic?", a: true},
+            {q: "Who over thinks?", a: true},
+            {q: "Who cares more but can't express?", a: true}
+        ];
+        function checkQuiz(ans) {
+            const feed = document.getElementById('q-feed');
+            if(ans) {
+                feed.innerText = "😂";
+                setTimeout(() => {
+                    qIdx++; feed.innerText = "";
+                    if(qIdx < 3) document.getElementById('q-text').innerText = quizData[qIdx].q;
+                    else next(13);
+                }, 1000);
+            } else { feed.innerText = "😠"; setTimeout(()=> feed.innerText="", 800); }
+        }
+
+        // 15. Hidden Affection
+        function placeHid() { 
+            let h = document.getElementById('hid-h'); 
+            h.style.top=Math.random()*70+15+'%'; h.style.left=Math.random()*70+15+'%'; 
+        }
+        function foundHid() { 
+            alert("You found it ! and you're truly doing wonders"); 
+            next(16); 
+        }
+
+        // 16. What-If Generator
+        const whatifs = ["You would still be dramatic.", "You’d miss my lectures.", "Life would be quieter… but boring.", "You’d still shine, just slightly less teased.", "I’d still be proud of you from afar."];
+        let wiIdx = 0;
+        function nextWhatIf() {
+            if(wiIdx < whatifs.length) {
+                document.getElementById('wi-txt').innerText = whatifs[wiIdx];
+                wiIdx++;
+                if(wiIdx === whatifs.length) document.getElementById('wi-btn').style.display = 'block';
+            }
+        }
+
+        // 17. Affirmations
+        const affirmations = ["You are growing.", "You are capable.", "You are stronger than you think.", "You deserve happiness.", "You matter deeply.", "You are never alone."];
+        let aIdx = 0;
+        function nextAff() {
+            if(aIdx < affirmations.length) {
+                document.getElementById('aff-txt').innerText = affirmations[aIdx];
+                aIdx++; 
+                document.getElementById('aff-count').innerText = `(${aIdx}/6)`;
+            } else { next(18); }
+        }
+
+        // 18. Hero Activate
+        function activateHero() {
+            document.getElementById('hero-img').style.display = 'block';
+            document.getElementById('hero-tag').style.display = 'block';
+            document.getElementById('hero-t').style.display = 'block';
+            document.getElementById('hero-btn').style.display = 'block';
+        }
+
+        // 19. Prediction
+        function predict() {
+            const preds = ["Future Pinki: Successful.", "Future Pinki: Confident.", "Future Pinki: Still dramatic.", "Future Pinki: Proud of herself.", "Future Pinki: Surrounded by love."];
+            document.getElementById('pred-box').innerText = preds[Math.floor(Math.random()*preds.length)];
+            document.getElementById('pred-btn').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
